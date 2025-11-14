@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Каскадная авторизация | Unibell</title>
+    <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #50ffea;
+            --secondary: #9333ea;
+            --telegram-blue: #0088cc;
+            --sms-green: #10b981;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --text-light: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-dark) 0%, #1a2439 100%);
+            font-family: 'Inter', sans-serif;
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .page {
+            display: none;
+            width: 100%;
+        }
+
+        .page.active {
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 480px;
+            width: 100%;
+        }
+
+        .login-card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 40px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            position: relative;
+        }
+
+        /* Органичная кнопка назад */
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+            padding: 8px 16px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .back-link:hover {
+            color: var(--text-light);
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateX(-2px);
+        }
+
+        .back-link i {
+            font-size: 12px;
+            transition: transform 0.3s ease;
+        }
+
+        .back-link:hover i {
+            transform: translateX(-2px);
+        }
+
+        .logo {
+            font-family: 'Unbounded', sans-serif;
+            font-weight: 700;
+            font-size: 32px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            margin-bottom: 30px;
+            font-size: 16px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: var(--text-light);
+            font-size: 14px;
+        }
+
+        .phone-input {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .phone-prefix {
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-light);
+            font-weight: 600;
+            border-right: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        input {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            background: transparent;
+            color: var(--text-light);
+            font-size: 16px;
+            outline: none;
+        }
+
+        input::placeholder {
+            color: var(--text-muted);
+        }
+
+        .phone-input:focus-within {
+            border-color: var(--primary);
+        }
+
+        .btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: var(--bg-dark);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(80, 255, 234, 0.3);
+        }
+
+        .btn-success {
+            background: var(--sms-green);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #0da271;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .code-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .code-title {
+            font-family: 'Unbounded', sans-serif;
+            font-weight: 700;
+            font-size: 28px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .code-subtitle {
+            color: var(--text-muted);
+            font-size: 16px;
+        }
+
+        .code-card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .code-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            border-radius: 20px 20px 0 0;
+            background: linear-gradient(90deg, var(--telegram-blue), var(--sms-green));
+        }
+
+        .method-description {
+            color: var(--text-muted);
+            margin-bottom: 25px;
+            line-height: 1.5;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .code-description {
+            color: var(--text-muted);
+            margin-bottom: 15px;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .code-inputs {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .code-inputs input {
+            width: 50px;
+            height: 50px;
+            text-align: center;
+            font-size: 20px;
+            font-weight: 700;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .code-inputs input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(80, 255, 234, 0.1);
+        }
+
+        .code-inputs input.filled {
+            border-color: var(--primary);
+            background: rgba(80, 255, 234, 0.1);
+        }
+
+        .success-message {
+            background: rgba(16, 185, 129, 0.15);
+            color: #10b981;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            text-align: center;
+            font-weight: 600;
+            border: 1px solid #10b981;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        /* Уведомления */
+        .notification {
+            position: fixed;
+            top: 20px;
+            width: 350px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            overflow: hidden;
+            transform: translateY(-100px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 1px solid #e0e0e0;
+        }
+
+        .notification.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .telegram-notification {
+            left: 20px;
+        }
+
+        .sms-notification {
+            right: 20px;
+        }
+
+        .notification-header {
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: white;
+        }
+
+        .telegram-header {
+            background: var(--telegram-blue);
+        }
+
+        .sms-header {
+            background: var(--sms-green);
+        }
+
+        .notification-icon {
+            font-size: 20px;
+        }
+
+        .notification-title {
+            font-weight: 600;
+            font-size: 16px;
+            flex: 1;
+        }
+
+        .notification-close {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            opacity: 0.8;
+            transition: opacity 0.2s;
+        }
+
+        .notification-close:hover {
+            opacity: 1;
+        }
+
+        .notification-body {
+            padding: 20px;
+            color: #333;
+        }
+
+        .notification-code {
+            font-size: 28px;
+            font-weight: 700;
+            text-align: center;
+            margin: 15px 0;
+            color: #333;
+            letter-spacing: 3px;
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+
+        .notification-message {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.5;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .notification-footer {
+            padding: 12px 20px;
+            font-size: 12px;
+            color: #999;
+            text-align: center;
+            background: #f8f9fa;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        /* Cascade Alert */
+        .cascade-alert {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100px);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: var(--bg-dark);
+            padding: 15px 25px;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 16px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            z-index: 1001;
+            opacity: 0;
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            text-align: center;
+        }
+
+        .cascade-alert.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Адаптация для мобильных устройств */
+        @media (max-width: 768px) {
+            .container {
+                max-width: 100%;
+            }
+            
+            .login-card {
+                padding: 30px 20px;
+            }
+            
+            .telegram-notification,
+            .sms-notification {
+                width: calc(100% - 40px);
+                left: 20px;
+                right: 20px;
+            }
+            
+            .code-inputs input {
+                width: 45px;
+                height: 45px;
+                font-size: 18px;
+            }
+            
+            .cascade-alert {
+                width: calc(100% - 40px);
+                font-size: 14px;
+                padding: 12px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Telegram Notification -->
+    <div class="notification telegram-notification" id="telegramNotification">
+        <div class="notification-header telegram-header">
+            <i class="fab fa-telegram notification-icon"></i>
+            <div class="notification-title">Unibell Auth</div>
+            <button class="notification-close" id="telegramNotificationClose">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="notification-body">
+            <div class="notification-message">
+                Ваш код для входа в личный кабинет Unibell:
+            </div>
+            <div class="notification-code" id="telegramNotificationCode">1234</div>
+            <div class="notification-message">
+                Не сообщайте этот код никому
+            </div>
+        </div>
+        <div class="notification-footer">
+            Telegram • Доставлено мгновенно
+        </div>
+    </div>
+
+    <!-- SMS Notification -->
+    <div class="notification sms-notification" id="smsNotification">
+        <div class="notification-header sms-header">
+            <i class="fas fa-sms notification-icon"></i>
+            <div class="notification-title">Unibell</div>
+            <button class="notification-close" id="smsNotificationClose">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="notification-body">
+            <div class="notification-message">
+                Ваш код для входа в личный кабинет Unibell:
+            </div>
+            <div class="notification-code" id="smsNotificationCode">1234</div>
+            <div class="notification-message">
+                Не сообщайте этот код никому
+            </div>
+        </div>
+        <div class="notification-footer">
+            SMS • Резервный канал
+        </div>
+    </div>
+
+    <!-- Cascade Alert -->
+    <div class="cascade-alert" id="cascadeAlert">
+        <i class="fas fa-info-circle"></i> Если код в Telegram не пришел, клиенту отправляется авторизационное SMS
+    </div>
+
+    <!-- Страница 1: Главная страница входа -->
+    <div class="page active" id="loginPage">
+        <div class="container">
+            <div class="login-card">
+                <div class="logo">UNIBELL</div>
+                <div class="subtitle">Каскадная система авторизации</div>
+                
+                <form id="phoneForm">
+                    <div class="form-group">
+                        <label for="phone">Номер телефона</label>
+                        <div class="phone-input">
+                            <div class="phone-prefix">+7</div>
+                            <input type="tel" id="phone" placeholder="999 123 45 67" required maxlength="15">
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-sign-in-alt"></i> Войти
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Страница 2: Ввод кода -->
+    <div class="page" id="codePage">
+        <div class="container">
+            <div class="login-card">
+                <a href="#" class="back-link" id="backToLoginFromCode">
+                    <i class="fas fa-arrow-left"></i>
+                    Назад к вводу номера
+                </a>
+                
+                <div class="code-header">
+                    <div class="logo">UNIBELL</div>
+                    <div class="code-title">Введите код</div>
+                    <div class="code-subtitle">
+                    </div>
+                </div>
+
+                <div class="code-card">
+                    <div class="method-description">
+                        Мы отправили 4-значный код через Telegram и SMS. Введите код из любого сообщения:
+                    </div>
+
+                    <div class="code-input" id="codeInput">
+                        <div class="code-description">
+                            Введите 4-значный код
+                        </div>
+                        <div class="code-inputs">
+                            <input type="text" maxlength="1" id="code1">
+                            <input type="text" maxlength="1" id="code2">
+                            <input type="text" maxlength="1" id="code3">
+                            <input type="text" maxlength="1" id="code4">
+                        </div>
+                        <button class="btn btn-primary" id="verifyCode">
+                            <i class="fas fa-check"></i> Подтвердить
+                        </button>
+                    </div>
+
+                    <div class="success-message" id="codeSuccess">
+                        <i class="fas fa-check-circle"></i> Вы успешно авторизованы!
+                    </div>
+
+                    <div style="margin-top: 20px;">
+                        <button class="btn btn-success" id="testService" style="display: none;">
+                            <i class="fab fa-telegram"></i> Протестировать сервис
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Элементы страниц
+            const loginPage = document.getElementById('loginPage');
+            const codePage = document.getElementById('codePage');
+            
+            // Элементы формы
+            const phoneForm = document.getElementById('phoneForm');
+            const phoneInput = document.getElementById('phone');
+            const testService = document.getElementById('testService');
+            
+            // Кнопки назад
+            const backToLoginFromCode = document.getElementById('backToLoginFromCode');
+            
+            // Элементы Telegram
+            const telegramNotification = document.getElementById('telegramNotification');
+            const telegramNotificationClose = document.getElementById('telegramNotificationClose');
+            const telegramNotificationCodeDisplay = document.getElementById('telegramNotificationCode');
+            
+            // Элементы SMS
+            const smsNotification = document.getElementById('smsNotification');
+            const smsNotificationClose = document.getElementById('smsNotificationClose');
+            const smsNotificationCodeDisplay = document.getElementById('smsNotificationCode');
+            
+            // Cascade Alert
+            const cascadeAlert = document.getElementById('cascadeAlert');
+            
+            // Элементы ввода кода
+            const verifyCode = document.getElementById('verifyCode');
+            const codeSuccess = document.getElementById('codeSuccess');
+            const codeInputs = [
+                document.getElementById('code1'),
+                document.getElementById('code2'),
+                document.getElementById('code3'),
+                document.getElementById('code4')
+            ];
+            
+            let authCode = '';
+
+            // Функция для переключения страниц
+            function showPage(page) {
+                // Скрываем все страницы
+                loginPage.classList.remove('active');
+                codePage.classList.remove('active');
+                
+                // Показываем нужную страницу
+                page.classList.add('active');
+            }
+
+            // Навигация назад
+            backToLoginFromCode.addEventListener('click', function(e) {
+                e.preventDefault();
+                showPage(loginPage);
+                resetAll();
+            });
+
+            // Форматирование номера телефона
+            phoneInput.addEventListener('input', function() {
+                let value = this.value.replace(/\D/g, '');
+                
+                if (value.length > 0) {
+                    if (value.length <= 3) {
+                        value = value;
+                    } else if (value.length <= 6) {
+                        value = value.slice(0, 3) + ' ' + value.slice(3, 6);
+                    } else if (value.length <= 8) {
+                        value = value.slice(0, 3) + ' ' + value.slice(3, 6) + ' ' + value.slice(6, 8);
+                    } else {
+                        value = value.slice(0, 3) + ' ' + value.slice(3, 6) + ' ' + value.slice(6, 8) + ' ' + value.slice(8, 10);
+                    }
+                }
+                
+                this.value = value;
+            });
+
+            // Отправка формы - запуск каскадной авторизации
+            phoneForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const phone = phoneInput.value.replace(/\D/g, '');
+                
+                if (phone.length !== 10) {
+                    alert('Пожалуйста, введите корректный номер телефона (10 цифр)');
+                    return;
+                }
+                
+                // Генерируем один код для обоих каналов
+                authCode = Math.floor(1000 + Math.random() * 9000).toString();
+                
+                // Переходим на страницу ввода кода
+                showPage(codePage);
+                
+                // Демонстрация каскадной системы
+                setTimeout(() => {
+                    showTelegramNotification();
+                    codeInputs[0].focus();
+                }, 1000);
+                
+                // Через 5 секунд показываем алерт о каскадной системе
+                setTimeout(() => {
+                    showCascadeAlert();
+                }, 6000);
+                
+                // Через 7 секунд показываем SMS уведомление
+                setTimeout(() => {
+                    showSmsNotification();
+                }, 8000);
+                
+                console.log('Запущена каскадная авторизация');
+                console.log('Код:', authCode);
+            });
+
+            // Подтверждение кода
+            verifyCode.addEventListener('click', function() {
+                const enteredCode = codeInputs.map(input => input.value).join('');
+                
+                if (enteredCode === authCode) {
+                    codeSuccess.classList.add('show');
+                    testService.style.display = 'block';
+                    hideTelegramNotification();
+                    hideSmsNotification();
+                    hideCascadeAlert();
+                } else {
+                    alert('Неверный код. Попробуйте еще раз.');
+                    resetCodeInputs(codeInputs);
+                    codeInputs[0].focus();
+                }
+            });
+
+            // Протестировать сервис - открыть Telegram
+            testService.addEventListener('click', function() {
+                window.open('https://t.me/danunibell', '_blank');
+            });
+
+            // Обработка ввода кодов
+            setupCodeInputs(codeInputs, verifyCode);
+
+            function setupCodeInputs(inputs, verifyButton) {
+                inputs.forEach((input, index) => {
+                    input.addEventListener('input', function() {
+                        if (this.value.length === 1) {
+                            this.classList.add('filled');
+                            if (index < 3) {
+                                inputs[index + 1].focus();
+                            }
+                        }
+                    });
+                    
+                    input.addEventListener('keydown', function(e) {
+                        if (e.key === 'Backspace' && this.value === '' && index > 0) {
+                            inputs[index - 1].focus();
+                        }
+                    });
+                });
+            }
+
+            // Уведомления
+            function showTelegramNotification() {
+                telegramNotificationCodeDisplay.textContent = authCode;
+                telegramNotification.classList.add('show');
+            }
+
+            function hideTelegramNotification() {
+                telegramNotification.classList.remove('show');
+            }
+
+            function showSmsNotification() {
+                smsNotificationCodeDisplay.textContent = authCode;
+                smsNotification.classList.add('show');
+            }
+
+            function hideSmsNotification() {
+                smsNotification.classList.remove('show');
+            }
+
+            function showCascadeAlert() {
+                cascadeAlert.classList.add('show');
+                setTimeout(() => {
+                    hideCascadeAlert();
+                }, 5000);
+            }
+
+            function hideCascadeAlert() {
+                cascadeAlert.classList.remove('show');
+            }
+
+            telegramNotificationClose.addEventListener('click', hideTelegramNotification);
+            smsNotificationClose.addEventListener('click', hideSmsNotification);
+
+            // Сброс полей ввода
+            function resetCodeInputs(inputs) {
+                inputs.forEach(input => {
+                    input.value = '';
+                    input.classList.remove('filled');
+                });
+            }
+
+            // Сброс всего состояния
+            function resetAll() {
+                codeSuccess.classList.remove('show');
+                testService.style.display = 'none';
+                resetCodeInputs(codeInputs);
+                hideTelegramNotification();
+                hideSmsNotification();
+                hideCascadeAlert();
+                phoneForm.reset();
+            }
+        });
+    </script>
+</body>
+</html>
